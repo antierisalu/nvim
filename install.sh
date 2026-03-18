@@ -23,6 +23,8 @@ if ! grep -q 'n()' ~/.bashrc; then
   echo 'n() { if [ "$#" -eq 0 ]; then command nvim .; else command nvim "$@"; fi; }' >> ~/.bashrc
 fi
 
+source ~/.bashrc
+
 echo "== Installing Neovim =="
 
 curl -L -o nvim.tar.gz \

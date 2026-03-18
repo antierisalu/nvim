@@ -1,0 +1,1 @@
+/home/antierisalu/.config/omarchy/current/theme/neovim.lua

@@ -3,9 +3,11 @@ set -e
 
 echo "== Installing base packages =="
 
+sudo add-apt-repository ppa:zhangsongcui3371/fastfetch -y
+
 sudo apt update
 sudo apt install -y \
-  git curl build-essential \
+  btop fastfetch curl build-essential \
   ripgrep fd-find tree unzip
 
 echo "== Fixing fd =="

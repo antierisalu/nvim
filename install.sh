@@ -1,55 +1,66 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 
-echo "== Installing base packages =="
+CONFIG_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-sudo add-apt-repository ppa:zhangsongcui3371/fastfetch -y
+echo "== Installing yay =="
 
-sudo apt update
-sudo apt install -y \
-  btop fastfetch curl build-essential \
-  ripgrep fd-find tree unzip
+if ! command -v yay >/dev/null 2>&1; then
 
-echo "== Fixing fd =="
+  YAY_BUILD_DIR="$(mktemp -d)"
+  trap 'rm -rf "$YAY_BUILD_DIR"' EXIT
 
-mkdir -p ~/.local/bin
-ln -sf "$(which fdfind)" ~/.local/bin/fd
-
-if ! grep -q '.local/bin' ~/.bashrc; then
-  echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
+  git clone https://aur.archlinux.org/yay-bin.git "$YAY_BUILD_DIR/yay-bin"
+  (
+    cd "$YAY_BUILD_DIR/yay-bin"
+    makepkg -si --noconfirm
+  )
+else
+  echo "yay is already installed"
 fi
 
-echo "== Adding nvim shortcut =="
+echo "== Installing packages with yay =="
 
-if ! grep -q 'n()' ~/.bashrc; then
-  echo 'n() { if [ "$#" -eq 0 ]; then command nvim .; else command nvim "$@"; fi; }' >> ~/.bashrc
+yay -Syu --needed --noconfirm \
+  neovim \
+  btop \
+  fastfetch \
+  curl \
+  ripgrep \
+  fd \
+  tree \
+  unzip
+
+echo "== Configuring shell =="
+
+mkdir -p "$HOME/.local/bin"
+
+if ! grep -qF 'export PATH="$HOME/.local/bin:$PATH"' "$HOME/.bashrc"; then
+  echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.bashrc"
 fi
 
-source ~/.bashrc
+if ! grep -qF 'n() {' "$HOME/.bashrc"; then
+  echo 'n() { if [ "$#" -eq 0 ]; then command nvim .; else command nvim "$@"; fi; }' \
+    >> "$HOME/.bashrc"
+fi
 
-echo "== Installing Neovim =="
+echo "== Installing Neovim config =="
 
-curl -L -o nvim.tar.gz \
-https://github.com/neovim/neovim/releases/download/stable/nvim-linux-x86_64.tar.gz
+mkdir -p "$HOME/.config"
 
-tar xzf nvim.tar.gz
-sudo rm -rf /opt/nvim
-sudo mv nvim-linux-x86_64 /opt/nvim
-sudo ln -sf /opt/nvim/bin/nvim /usr/local/bin/nvim
-rm nvim.tar.gz
-
-echo "== Installing your config =="
-
-mkdir -p ~/.config
-rm -rf ~/.config/nvim
-cp -r "$(pwd)" ~/.config/nvim
+if [[ "$CONFIG_DIR" != "$HOME/.config/nvim" ]]; then
+  rm -rf "$HOME/.config/nvim"
+  cp -a "$CONFIG_DIR" "$HOME/.config/nvim"
+else
+  echo "Config is already installed at ~/.config/nvim"
+fi
 
 echo "== Resetting Neovim state =="
 
-rm -rf ~/.local/share/nvim
-rm -rf ~/.cache/nvim
+rm -rf "$HOME/.local/share/nvim"
+rm -rf "$HOME/.cache/nvim"
 
-echo ""
+echo
 echo "=== DONE ==="
-echo "Run: nvim"
+echo "Restart your terminal, then run: nvim"
 echo "Wait for plugins to install."

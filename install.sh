@@ -23,6 +23,7 @@ echo "== Installing packages with yay =="
 
 yay -Syu --needed --noconfirm \
   neovim \
+  starship \
   btop \
   fastfetch \
   curl \
@@ -42,6 +43,16 @@ fi
 if ! grep -qF 'n() {' "$HOME/.bashrc"; then
   echo 'n() { if [ "$#" -eq 0 ]; then command nvim .; else command nvim "$@"; fi; }' \
     >> "$HOME/.bashrc"
+fi
+
+echo "== Configuring Starship =="
+
+if ! grep -qF 'starship init bash' "$HOME/.bashrc"; then
+  echo 'eval "$(starship init bash)"' >> "$HOME/.bashrc"
+fi
+
+if [[ -f "$CONFIG_DIR/starship.toml" ]]; then
+  cp "$CONFIG_DIR/starship.toml" "$HOME/.config/starship.toml"
 fi
 
 echo "== Installing Neovim config =="
